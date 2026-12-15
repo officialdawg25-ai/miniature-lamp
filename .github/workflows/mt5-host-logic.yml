@@ -18,4 +18,4 @@ jobs:
           python-version: "3.12"
       - name: Run host logic tests
         working-directory: execution-host
-        run: python -m unittest -v test_host_logic
+        run: python -m unittest -v test_host_logic test_recorder_logic

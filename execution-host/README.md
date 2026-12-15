@@ -46,6 +46,29 @@ $env:SYMBOL_SUFFIX = "m"
 
 Replace `m` with the actual suffix shown in your terminal, then restart the bridge.
 
+## Recording broker market data (read only)
+
+`record_market_data.py` records what the research programme needs from the broker. It is separate from the bridge, needs no registration
+or `HOST_TOKEN`, contacts nothing but your MT5 terminal, never sends or checks orders, and refuses a non-demo account. It writes to
+`mt5_data/XAUUSD_<time>/`:
+
+- `manifest.json`: symbol terms (contract size, tick value, volume limits, **swap long/short**, stop levels), margin for 0.01 lot,
+  account terms (leverage, margin-call and stop-out levels; no login number or name), the **server-clock offset** measured from a fresh
+  tick, data-quality counts, spread distribution by hour, each day's break time (shows whether the server clock follows daylight saving),
+  and a SHA-256 checksum for every data file.
+- `ticks/*.csv.gz`: every bid/ask tick, one file per server day, with the raw server time and the UTC time.
+- `m1/*.csv.gz`: one-minute bars with the broker's spread column, one file per month.
+
+Run it on a weekday while gold is trading (the offset can only be measured from a fresh tick):
+
+```powershell
+.\record_windows.ps1                       # 30 days of ticks, 365 days of M1 bars
+.\record_windows.ps1 -TickDays 60 -M1Days 730
+```
+
+How much history MT5 returns depends on the broker and on the terminal's "Max bars in chart" setting; the manifest records what was
+actually received per day and month. Send `manifest.json`; keep the `.csv.gz` files for the dataset build. `mt5_data/` is ignored by git.
+
 ## Stop the host
 
 Press `Ctrl+C`, or create an empty file named `STOP` in this folder. Delete `STOP` before starting it again.
@@ -53,7 +76,7 @@ Press `Ctrl+C`, or create an empty file named `STOP` in this folder. Delete `STO
 ## Tests (no MT5 terminal required)
 
 ```powershell
-py -m unittest -v test_host_logic
+py -m unittest -v test_host_logic test_recorder_logic
 ```
 
 GitHub Actions runs these pure-Python order-logic tests automatically for changes to this folder.

@@ -1,2 +1,4 @@
 node_modules/
 dist/
+execution-host/mt5_data/
+__pycache__/
